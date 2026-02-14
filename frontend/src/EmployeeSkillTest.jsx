@@ -828,6 +828,14 @@ function AdminDashboard({ language, setLanguage, setCurrentPage, setIsAdmin }) {
     }
   });
 
+ const sectionAverageRows = Object.entries(analytics.sectionStats)
+    .map(([sectionId, data]) => ({
+      sectionId,
+      name: data.name,
+      avgPercentage: data.count > 0 ? (data.totalScore / data.count) : 0
+    }))
+    .sort((a, b) => b.avgPercentage - a.avgPercentage);
+
   const getSkillLevel = (percentage) => {
     if (percentage >= 80) return { level: language === 'te' ? 'అత్యుత్తమం' : 'Excellent', color: '#10b981' };
     if (percentage >= 60) return { level: language === 'te' ? 'మంచి' : 'Good', color: '#3b82f6' };
@@ -845,6 +853,16 @@ function AdminDashboard({ language, setLanguage, setCurrentPage, setIsAdmin }) {
   } else {
     filteredResults.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
   }
+  
+  
+  const employeeSectionRows = filteredResults.map((result) => {
+    const normalizedSections = normalizeSections(result.sections_normalized || result.sections);
+    return {
+      ...result,
+      normalizedSections
+    };
+  });
+
 
   if (loading) {
     return (
@@ -1054,20 +1072,20 @@ function AdminDashboard({ language, setLanguage, setCurrentPage, setIsAdmin }) {
 
         {/* Analytics Mode */}
         {viewMode === 'analytics' && (
-          <div className="analytics-section">
+           <div className="analytics-section">
             <h3>{language === 'te' ? 'నైపుణ్య విశ్లేషణ' : 'Skill Analysis'}</h3>
-            
-            {/* Section-wise Performance */}
+
+             {/* Section-wise Performance */}
             <div className="section-analytics">
               <h4>{language === 'te' ? 'విభాగాల వారీగా సగటు పనితీరు' : 'Section-wise Average Performance'}</h4>
               <div className="section-bars">
-                {Object.entries(normalizeSections(selectedEmployee.sections_normalized || selectedEmployee.sections)).map(([sectionId, data]) => {
-                  const avgPercentage = data.count > 0 ? (data.totalScore / data.count).toFixed(1) : 0;
-                  const skillLevel = getSkillLevel(parseFloat(avgPercentage));
+                {sectionAverageRows.map((section) => {
+                  const avgPercentage = section.avgPercentage.toFixed(1);
+                  const skillLevel = getSkillLevel(section.avgPercentage);
                   return (
-                    <div key={sectionId} className="section-bar-item">
+                   <div key={section.sectionId} className="section-bar-item">
                       <div className="section-bar-header">
-                        <span className="section-bar-name">{data.name}</span>
+                        <span className="section-bar-name">{section.name}</span>
                         <span className="section-bar-value" style={{color: skillLevel.color}}>{avgPercentage}%</span>
                       </div>
                       <div className="section-bar-bg">
@@ -1081,6 +1099,10 @@ function AdminDashboard({ language, setLanguage, setCurrentPage, setIsAdmin }) {
                 })}
               </div>
             </div>
+            
+           
+
+            
 
             {/* Skill Insights */}
             <div className="skill-insights">
